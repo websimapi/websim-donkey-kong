@@ -37,6 +37,17 @@ body {
     height: 20px;
 }
 
+.platform::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -5px;
+    height: 5px;
+    background-color: rgba(0, 0, 0, 0.2);
+    border-radius: 0 0 5px 5px;
+}
+
 .ladder {
     position: absolute;
     width: 30px;
@@ -126,6 +137,11 @@ body {
     color: white;
     z-index: 20;
     text-shadow: 2px 2px 0 #000;
+}
+
+#level-info {
+    font-weight: bold;
+    color: #ffcc00;
 }
 
 .hidden {

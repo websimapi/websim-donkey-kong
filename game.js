@@ -7,7 +7,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const GRAVITY = 0.5;
     const JUMP_FORCE = 12;
     const MARIO_SPEED = 5;
-    const BARREL_SPEED = 3;
+    const BASE_BARREL_SPEED = 3;
     const CLIMB_SPEED = 3;
 
     // Game variables
@@ -18,7 +18,8 @@ document.addEventListener('DOMContentLoaded', () => {
     let animationId;
     let barrels = [];
     let lastBarrelTime = 0;
-    let barrelInterval = 2500; // Slightly longer interval
+    let barrelInterval = 2500; // Will decrease with level
+    let barrelSpeed = BASE_BARREL_SPEED; // Will increase with level
 
     // Level data - structure with platforms and ladders
     const levels = [
@@ -39,9 +40,85 @@ document.addEventListener('DOMContentLoaded', () => {
                 { x: 250, y: GAME_HEIGHT - 520, height: 100 },
             ],
             donkeyKong: { x: 120, y: GAME_HEIGHT - 580 },
-            princess: { x: GAME_WIDTH - 100, y: GAME_HEIGHT - 560 }
+            princess: { x: GAME_WIDTH - 100, y: GAME_HEIGHT - 560 },
+            barrelSpeed: BASE_BARREL_SPEED,
+            barrelInterval: 2500
         },
-        // More levels can be added here with different layouts
+        {
+            platforms: [
+                { x: 0, y: GAME_HEIGHT - 20, width: GAME_WIDTH, height: 20 },
+                { x: 150, y: GAME_HEIGHT - 120, width: GAME_WIDTH - 150, height: 20 },
+                { x: 0, y: GAME_HEIGHT - 220, width: GAME_WIDTH - 200, height: 20 },
+                { x: 200, y: GAME_HEIGHT - 320, width: GAME_WIDTH - 200, height: 20 },
+                { x: 0, y: GAME_HEIGHT - 420, width: GAME_WIDTH - 250, height: 20 },
+                { x: 250, y: GAME_HEIGHT - 520, width: GAME_WIDTH - 300, height: 20 },
+            ],
+            ladders: [
+                { x: 200, y: GAME_HEIGHT - 120, height: 100 },
+                { x: GAME_WIDTH - 220, y: GAME_HEIGHT - 220, height: 100 },
+                { x: 250, y: GAME_HEIGHT - 320, height: 100 },
+                { x: GAME_WIDTH - 270, y: GAME_HEIGHT - 420, height: 100 },
+                { x: 300, y: GAME_HEIGHT - 520, height: 100 },
+            ],
+            donkeyKong: { x: 270, y: GAME_HEIGHT - 580 },
+            princess: { x: GAME_WIDTH - 100, y: GAME_HEIGHT - 560 },
+            barrelSpeed: BASE_BARREL_SPEED * 1.2,
+            barrelInterval: 2200
+        },
+        {
+            platforms: [
+                { x: 0, y: GAME_HEIGHT - 20, width: GAME_WIDTH, height: 20 },
+                { x: 180, y: GAME_HEIGHT - 120, width: GAME_WIDTH - 230, height: 20 },
+                { x: 50, y: GAME_HEIGHT - 220, width: GAME_WIDTH - 230, height: 20 },
+                { x: 230, y: GAME_HEIGHT - 320, width: GAME_WIDTH - 280, height: 20 },
+                { x: 80, y: GAME_HEIGHT - 420, width: GAME_WIDTH - 280, height: 20 },
+                { x: 280, y: GAME_HEIGHT - 520, width: GAME_WIDTH - 350, height: 20 },
+            ],
+            ladders: [
+                { x: 230, y: GAME_HEIGHT - 120, height: 100 },
+                { x: 100, y: GAME_HEIGHT - 220, height: 100 },
+                { x: 280, y: GAME_HEIGHT - 320, height: 100 },
+                { x: 130, y: GAME_HEIGHT - 420, height: 100 },
+                { x: 330, y: GAME_HEIGHT - 520, height: 100 },
+                // Extra zigzagging ladders to increase complexity
+                { x: 450, y: GAME_HEIGHT - 120, height: 100 },
+                { x: 550, y: GAME_HEIGHT - 320, height: 100 },
+                { x: 400, y: GAME_HEIGHT - 520, height: 100 },
+            ],
+            donkeyKong: { x: 300, y: GAME_HEIGHT - 580 },
+            princess: { x: GAME_WIDTH - 120, y: GAME_HEIGHT - 560 },
+            barrelSpeed: BASE_BARREL_SPEED * 1.4,
+            barrelInterval: 1800
+        },
+        {
+            platforms: [
+                { x: 0, y: GAME_HEIGHT - 20, width: GAME_WIDTH, height: 20 },
+                { x: 200, y: GAME_HEIGHT - 120, width: GAME_WIDTH - 250, height: 20 },
+                { x: 0, y: GAME_HEIGHT - 220, width: GAME_WIDTH - 280, height: 20 },
+                { x: 250, y: GAME_HEIGHT - 320, width: GAME_WIDTH - 300, height: 20 },
+                { x: 0, y: GAME_HEIGHT - 420, width: GAME_WIDTH - 330, height: 20 },
+                { x: 300, y: GAME_HEIGHT - 520, width: GAME_WIDTH - 380, height: 20 },
+                // Additional shorter platforms to make navigation harder
+                { x: 550, y: GAME_HEIGHT - 170, width: 120, height: 20 },
+                { x: 150, y: GAME_HEIGHT - 370, width: 120, height: 20 },
+                { x: 580, y: GAME_HEIGHT - 470, width: 120, height: 20 },
+            ],
+            ladders: [
+                { x: 250, y: GAME_HEIGHT - 120, height: 100 },
+                { x: 80, y: GAME_HEIGHT - 220, height: 100 },
+                { x: 300, y: GAME_HEIGHT - 320, height: 100 },
+                { x: 120, y: GAME_HEIGHT - 420, height: 100 },
+                { x: 350, y: GAME_HEIGHT - 520, height: 100 },
+                // Ladders for additional platforms
+                { x: 580, y: GAME_HEIGHT - 170, height: 50 },
+                { x: 200, y: GAME_HEIGHT - 370, height: 50 },
+                { x: 620, y: GAME_HEIGHT - 470, height: 50 },
+            ],
+            donkeyKong: { x: 320, y: GAME_HEIGHT - 580 },
+            princess: { x: GAME_WIDTH - 130, y: GAME_HEIGHT - 560 },
+            barrelSpeed: BASE_BARREL_SPEED * 1.6,
+            barrelInterval: 1500
+        }
     ];
 
     // Game elements
@@ -65,7 +142,7 @@ document.addEventListener('DOMContentLoaded', () => {
         jumping: false,
         climbing: false,
         onLadder: false,
-        element: createMarioElement(),
+        element: null,
         facingRight: true,
     };
 
@@ -73,13 +150,13 @@ document.addEventListener('DOMContentLoaded', () => {
     let donkeyKong = {
         x: levels[level - 1].donkeyKong.x,
         y: levels[level - 1].donkeyKong.y,
-        element: createDonkeyKongElement()
+        element: null
     };
 
     let princess = {
         x: levels[level - 1].princess.x,
         y: levels[level - 1].princess.y,
-        element: createPrincessElement()
+        element: null
     };
 
     // Create game elements
@@ -158,7 +235,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const barrel = {
             x: donkeyKong.x + 30,
             y: donkeyKong.y + 30,
-            vx: BARREL_SPEED,
+            vx: barrelSpeed,
             vy: 0,
             width: 30,
             height: 30,
@@ -210,14 +287,31 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Check collisions
     function checkPlatformCollision(object) {
+        // First check if we're already below a platform (prevents tunneling)
+        const prevY = object.y - object.vy;
+        
         for (const platform of levels[level - 1].platforms) {
+            // Check if object was above platform in previous frame and is now below it
+            if (prevY + object.height <= platform.y && 
+                object.y + object.height >= platform.y &&
+                object.x + object.width > platform.x && 
+                object.x < platform.x + platform.width) {
+                return {
+                    collision: true,
+                    platform: platform,
+                    fromAbove: true
+                };
+            }
+            
+            // Regular collision check
             if (object.y + object.height >= platform.y && 
                 object.y + object.height <= platform.y + 10 &&
                 object.x + object.width > platform.x && 
                 object.x < platform.x + platform.width) {
                 return {
                     collision: true,
-                    platform: platform
+                    platform: platform,
+                    fromAbove: false
                 };
             }
         }
@@ -316,6 +410,10 @@ document.addEventListener('DOMContentLoaded', () => {
         for (let i = barrels.length - 1; i >= 0; i--) {
             const barrel = barrels[i];
             
+            // Store previous position for collision detection
+            const prevX = barrel.x;
+            const prevY = barrel.y;
+            
             // Apply gravity if not on ladder
             if (!barrel.onLadder) {
                 barrel.vy += GRAVITY * 0.8; // Slightly reduced gravity for barrels
@@ -328,26 +426,26 @@ document.addEventListener('DOMContentLoaded', () => {
             // Check platform collision
             const platformCollision = checkPlatformCollision(barrel);
             if (platformCollision.collision) {
+                // Fix barrel position on platform to prevent clipping
                 barrel.y = platformCollision.platform.y - barrel.height;
                 barrel.vy = 0;
                 barrel.onGround = true;
                 
                 // Determine rolling direction based on platform position
-                // In original DK, barrels alternate direction based on platform
                 const platformIndex = levels[level - 1].platforms.indexOf(platformCollision.platform);
                 const shouldRollLeft = platformIndex % 2 === 1; // Odd platforms roll left
                 
                 // If barrel just landed on this platform, set proper direction
                 if (!barrel.onLadder && Math.abs(barrel.vx) < 0.1) {
                     barrel.rollingLeft = shouldRollLeft;
-                    barrel.vx = shouldRollLeft ? -BARREL_SPEED : BARREL_SPEED;
+                    barrel.vx = shouldRollLeft ? -barrelSpeed : barrelSpeed;
                 }
                 
                 // If barrel was on a ladder, set proper direction for this platform
                 if (barrel.onLadder) {
                     barrel.onLadder = false;
                     barrel.rollingLeft = shouldRollLeft;
-                    barrel.vx = shouldRollLeft ? -BARREL_SPEED : BARREL_SPEED;
+                    barrel.vx = shouldRollLeft ? -barrelSpeed : barrelSpeed;
                 }
                 
                 // Check if barrel is at the edge of a platform to fall off
@@ -358,7 +456,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
                 
                 // Check for ladder - in original DK, barrels occasionally go down ladders
-                // Only check if barrel has moved some distance on the platform
                 if (Math.abs(barrel.x - (platformCollision.platform.x + platformCollision.platform.width / 2)) > 50) {
                     const ladderChance = 0.025; // 2.5% chance per frame when eligible
                     if (Math.random() < ladderChance) {
@@ -368,7 +465,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             barrel.x = ladderCollision.ladder.x;
                             barrel.onLadder = true;
                             barrel.vx = 0;
-                            barrel.vy = BARREL_SPEED * 0.8;
+                            barrel.vy = barrelSpeed * 0.8;
                         }
                     }
                 }
@@ -389,7 +486,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                 // Set direction based on platform
                                 const platformIndex = levels[level - 1].platforms.indexOf(platform);
                                 barrel.rollingLeft = platformIndex % 2 === 1;
-                                barrel.vx = barrel.rollingLeft ? -BARREL_SPEED : BARREL_SPEED;
+                                barrel.vx = barrel.rollingLeft ? -barrelSpeed : barrelSpeed;
                                 break;
                             }
                         }
@@ -409,11 +506,11 @@ document.addEventListener('DOMContentLoaded', () => {
             // Ensure barrels don't go out of bounds horizontally
             if (barrel.x < 0) {
                 barrel.x = 0;
-                barrel.vx = BARREL_SPEED;
+                barrel.vx = barrelSpeed;
                 barrel.rollingLeft = false;
             } else if (barrel.x + barrel.width > GAME_WIDTH) {
                 barrel.x = GAME_WIDTH - barrel.width;
-                barrel.vx = -BARREL_SPEED;
+                barrel.vx = -barrelSpeed;
                 barrel.rollingLeft = true;
             }
             
@@ -545,11 +642,15 @@ document.addEventListener('DOMContentLoaded', () => {
         gameBoard.innerHTML = '';
         
         // Reset game state
-        score = 0;
-        lives = 3;
+        score = level > 1 ? score : 0; // Keep score between levels
+        lives = level > 1 ? lives : 3; // Keep lives between levels
         gameRunning = true;
         barrels = [];
         lastBarrelTime = 0;
+        
+        // Set level-specific barrel properties
+        barrelSpeed = levels[level - 1].barrelSpeed;
+        barrelInterval = levels[level - 1].barrelInterval;
         
         // Create level elements
         createLevel(levels[level - 1]);
