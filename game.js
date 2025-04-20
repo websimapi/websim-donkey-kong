@@ -18,7 +18,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let animationId;
     let barrels = [];
     let lastBarrelTime = 0;
-    let barrelInterval = 2000; // milliseconds
+    let barrelInterval = 2500; // Slightly longer interval
 
     // Level data - structure with platforms and ladders
     const levels = [
@@ -164,6 +164,7 @@ document.addEventListener('DOMContentLoaded', () => {
             height: 30,
             onGround: false,
             onLadder: false,
+            rollingLeft: false, // Track rolling direction by platform
             element: document.createElement('div')
         };
         
@@ -317,7 +318,7 @@ document.addEventListener('DOMContentLoaded', () => {
             
             // Apply gravity if not on ladder
             if (!barrel.onLadder) {
-                barrel.vy += GRAVITY;
+                barrel.vy += GRAVITY * 0.8; // Slightly reduced gravity for barrels
             }
             
             // Move barrel
@@ -331,46 +332,67 @@ document.addEventListener('DOMContentLoaded', () => {
                 barrel.vy = 0;
                 barrel.onGround = true;
                 
-                // If barrel was on a ladder, start moving horizontally again
+                // Determine rolling direction based on platform position
+                // In original DK, barrels alternate direction based on platform
+                const platformIndex = levels[level - 1].platforms.indexOf(platformCollision.platform);
+                const shouldRollLeft = platformIndex % 2 === 1; // Odd platforms roll left
+                
+                // If barrel just landed on this platform, set proper direction
+                if (!barrel.onLadder && Math.abs(barrel.vx) < 0.1) {
+                    barrel.rollingLeft = shouldRollLeft;
+                    barrel.vx = shouldRollLeft ? -BARREL_SPEED : BARREL_SPEED;
+                }
+                
+                // If barrel was on a ladder, set proper direction for this platform
                 if (barrel.onLadder) {
                     barrel.onLadder = false;
-                    barrel.vx = Math.random() < 0.5 ? BARREL_SPEED : -BARREL_SPEED;
+                    barrel.rollingLeft = shouldRollLeft;
+                    barrel.vx = shouldRollLeft ? -BARREL_SPEED : BARREL_SPEED;
                 }
                 
                 // Check if barrel is at the edge of a platform to fall off
-                const platformEdgeThreshold = 5;
-                if (barrel.x <= platformCollision.platform.x + platformEdgeThreshold || 
-                    barrel.x + barrel.width >= platformCollision.platform.x + platformCollision.platform.width - platformEdgeThreshold) {
-                    // Allow barrel to fall off the edge
-                    barrel.x += barrel.vx;
+                const edgeBuffer = 5;
+                if ((barrel.x <= platformCollision.platform.x + edgeBuffer && barrel.vx < 0) || 
+                    (barrel.x + barrel.width >= platformCollision.platform.x + platformCollision.platform.width - edgeBuffer && barrel.vx > 0)) {
                     barrel.onGround = false;
-                    continue;
                 }
                 
-                // Random chance to change direction
-                if (Math.random() < 0.02) {
-                    barrel.vx = -barrel.vx;
-                }
-                
-                // Increased chance to go down a ladder
-                if (Math.random() < 0.1) {
-                    const ladderCollision = checkLadderCollision(barrel);
-                    if (ladderCollision.collision) {
-                        barrel.onLadder = true;
-                        barrel.vx = 0;
-                        barrel.vy = BARREL_SPEED;
+                // Check for ladder - in original DK, barrels occasionally go down ladders
+                // Only check if barrel has moved some distance on the platform
+                if (Math.abs(barrel.x - (platformCollision.platform.x + platformCollision.platform.width / 2)) > 50) {
+                    const ladderChance = 0.025; // 2.5% chance per frame when eligible
+                    if (Math.random() < ladderChance) {
+                        const ladderCollision = checkLadderCollision(barrel);
+                        if (ladderCollision.collision) {
+                            // Center barrel on ladder
+                            barrel.x = ladderCollision.ladder.x;
+                            barrel.onLadder = true;
+                            barrel.vx = 0;
+                            barrel.vy = BARREL_SPEED * 0.8;
+                        }
                     }
                 }
             } else {
                 barrel.onGround = false;
                 
-                // Check if barrel is on a ladder
+                // Check if barrel reached bottom of ladder
                 if (barrel.onLadder) {
                     const ladderCollision = checkLadderCollision(barrel);
                     if (!ladderCollision.collision) {
                         // Barrel has reached the bottom of the ladder
                         barrel.onLadder = false;
-                        barrel.vx = Math.random() < 0.5 ? BARREL_SPEED : -BARREL_SPEED;
+                        // Find the platform right below
+                        for (const platform of levels[level - 1].platforms) {
+                            if (Math.abs(barrel.y + barrel.height - platform.y) < 10 &&
+                                barrel.x + barrel.width > platform.x && 
+                                barrel.x < platform.x + platform.width) {
+                                // Set direction based on platform
+                                const platformIndex = levels[level - 1].platforms.indexOf(platform);
+                                barrel.rollingLeft = platformIndex % 2 === 1;
+                                barrel.vx = barrel.rollingLeft ? -BARREL_SPEED : BARREL_SPEED;
+                                break;
+                            }
+                        }
                     }
                 }
                 
@@ -388,18 +410,21 @@ document.addEventListener('DOMContentLoaded', () => {
             if (barrel.x < 0) {
                 barrel.x = 0;
                 barrel.vx = BARREL_SPEED;
+                barrel.rollingLeft = false;
             } else if (barrel.x + barrel.width > GAME_WIDTH) {
                 barrel.x = GAME_WIDTH - barrel.width;
                 barrel.vx = -BARREL_SPEED;
+                barrel.rollingLeft = true;
             }
             
             // Update barrel position
             barrel.element.style.left = `${barrel.x}px`;
             barrel.element.style.top = `${barrel.y}px`;
             
-            // Rotate barrel based on movement
-            const rotationSpeed = 5;
-            barrel.element.style.transform = `rotate(${barrel.x * rotationSpeed % 360}deg)`;
+            // Rotate barrel based on movement - faster rotation when rolling
+            const rotationSpeed = barrel.onGround ? 8 : 3;
+            const rotationDirection = barrel.vx > 0 ? 1 : -1;
+            barrel.element.style.transform = `rotate(${barrel.x * rotationSpeed * rotationDirection % 360}deg)`;
         }
     }
 

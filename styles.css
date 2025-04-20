@@ -97,7 +97,9 @@ body {
     background-color: #825201;
     z-index: 5;
     border: 3px solid #a67c52;
-    background-image: linear-gradient(90deg, transparent 45%, #a67c52 45%, #a67c52 55%, transparent 55%);
+    /* Updated barrel visual with cross-hatch pattern */
+    background-image: linear-gradient(90deg, transparent 45%, #a67c52 45%, #a67c52 55%, transparent 55%),
+                      linear-gradient(0deg, transparent 45%, #a67c52 45%, #a67c52 55%, transparent 55%);
 }
 
 .princess {
