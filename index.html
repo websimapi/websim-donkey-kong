@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Donkey Kong</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="game-container">
+        <div id="game-board">
+            <!-- Game elements will be created via JavaScript -->
+        </div>
+        <div class="info-panel">
+            <div class="score">SCORE: <span id="score">0</span></div>
+            <div class="lives">LIVES: <span id="lives">3</span></div>
+            <div class="level">LEVEL: <span id="level">1</span></div>
+        </div>
+        <div id="game-over" class="hidden">
+            <h2>GAME OVER</h2>
+            <button id="restart-button">Play Again</button>
+        </div>
+        <div id="win-screen" class="hidden">
+            <h2>YOU SAVED THE PRINCESS!</h2>
+            <button id="next-level-button">Next Level</button>
+        </div>
+    </div>
+    <div class="controls">
+        <p>Controls: ← → to move, ↑ to climb ladders, SPACE to jump</p>
+    </div>
+    <script src="game.js"></script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+</body>
+</html>
+

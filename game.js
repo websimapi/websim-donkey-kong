@@ -1,0 +1,548 @@
+document.addEventListener('DOMContentLoaded', () => {
+    // Game constants
+    const GAME_WIDTH = 800;
+    const GAME_HEIGHT = 600;
+    const MARIO_WIDTH = 30;
+    const MARIO_HEIGHT = 40;
+    const GRAVITY = 0.5;
+    const JUMP_FORCE = 12;
+    const MARIO_SPEED = 5;
+    const BARREL_SPEED = 3;
+    const CLIMB_SPEED = 3;
+
+    // Game variables
+    let score = 0;
+    let lives = 3;
+    let level = 1;
+    let gameRunning = true;
+    let animationId;
+    let barrels = [];
+    let lastBarrelTime = 0;
+    let barrelInterval = 2000; // milliseconds
+
+    // Level data - structure with platforms and ladders
+    const levels = [
+        {
+            platforms: [
+                { x: 0, y: GAME_HEIGHT - 20, width: GAME_WIDTH, height: 20 },
+                { x: 100, y: GAME_HEIGHT - 120, width: GAME_WIDTH - 100, height: 20 },
+                { x: 0, y: GAME_HEIGHT - 220, width: GAME_WIDTH - 100, height: 20 },
+                { x: 100, y: GAME_HEIGHT - 320, width: GAME_WIDTH - 100, height: 20 },
+                { x: 0, y: GAME_HEIGHT - 420, width: GAME_WIDTH - 100, height: 20 },
+                { x: 100, y: GAME_HEIGHT - 520, width: GAME_WIDTH - 200, height: 20 },
+            ],
+            ladders: [
+                { x: 150, y: GAME_HEIGHT - 120, height: 100 },
+                { x: GAME_WIDTH - 150, y: GAME_HEIGHT - 220, height: 100 },
+                { x: 200, y: GAME_HEIGHT - 320, height: 100 },
+                { x: GAME_WIDTH - 200, y: GAME_HEIGHT - 420, height: 100 },
+                { x: 250, y: GAME_HEIGHT - 520, height: 100 },
+            ],
+            donkeyKong: { x: 120, y: GAME_HEIGHT - 580 },
+            princess: { x: GAME_WIDTH - 100, y: GAME_HEIGHT - 560 }
+        },
+        // More levels can be added here with different layouts
+    ];
+
+    // Game elements
+    const gameBoard = document.getElementById('game-board');
+    const scoreElement = document.getElementById('score');
+    const livesElement = document.getElementById('lives');
+    const levelElement = document.getElementById('level');
+    const gameOverScreen = document.getElementById('game-over');
+    const winScreen = document.getElementById('win-screen');
+    const restartButton = document.getElementById('restart-button');
+    const nextLevelButton = document.getElementById('next-level-button');
+
+    // Player
+    const mario = {
+        x: 50,
+        y: GAME_HEIGHT - MARIO_HEIGHT - 20,
+        width: MARIO_WIDTH,
+        height: MARIO_HEIGHT,
+        vx: 0,
+        vy: 0,
+        jumping: false,
+        climbing: false,
+        onLadder: false,
+        element: createMarioElement(),
+        facingRight: true,
+    };
+
+    // Donkey Kong and Princess
+    let donkeyKong = {
+        x: levels[level - 1].donkeyKong.x,
+        y: levels[level - 1].donkeyKong.y,
+        element: createDonkeyKongElement()
+    };
+
+    let princess = {
+        x: levels[level - 1].princess.x,
+        y: levels[level - 1].princess.y,
+        element: createPrincessElement()
+    };
+
+    // Create game elements
+    function createMarioElement() {
+        const marioElement = document.createElement('div');
+        marioElement.className = 'mario';
+        
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('width', '100%');
+        svg.setAttribute('height', '100%');
+        svg.setAttribute('viewBox', '0 0 30 40');
+        
+        // Simple Mario SVG
+        const head = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        head.setAttribute('x', '5');
+        head.setAttribute('y', '0');
+        head.setAttribute('width', '20');
+        head.setAttribute('height', '15');
+        head.setAttribute('class', 'mario-head');
+        
+        const body = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        body.setAttribute('x', '5');
+        body.setAttribute('y', '15');
+        body.setAttribute('width', '20');
+        body.setAttribute('height', '10');
+        body.setAttribute('class', 'mario-body');
+        
+        const legs = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        legs.setAttribute('x', '5');
+        legs.setAttribute('y', '25');
+        legs.setAttribute('width', '20');
+        legs.setAttribute('height', '15');
+        legs.setAttribute('class', 'mario-outfit');
+        
+        const mustache = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        mustache.setAttribute('x', '8');
+        mustache.setAttribute('y', '10');
+        mustache.setAttribute('width', '14');
+        mustache.setAttribute('height', '3');
+        mustache.setAttribute('class', 'mario-mustache');
+        
+        svg.appendChild(head);
+        svg.appendChild(body);
+        svg.appendChild(legs);
+        svg.appendChild(mustache);
+        
+        marioElement.appendChild(svg);
+        gameBoard.appendChild(marioElement);
+        
+        return marioElement;
+    }
+
+    function createDonkeyKongElement() {
+        const dkElement = document.createElement('div');
+        dkElement.className = 'donkey-kong';
+        
+        // Simple DK representation (brown rectangle)
+        dkElement.style.backgroundColor = '#8B4513';
+        gameBoard.appendChild(dkElement);
+        
+        return dkElement;
+    }
+
+    function createPrincessElement() {
+        const princessElement = document.createElement('div');
+        princessElement.className = 'princess';
+        
+        // Simple Princess representation (pink rectangle)
+        princessElement.style.backgroundColor = '#FFC0CB';
+        gameBoard.appendChild(princessElement);
+        
+        return princessElement;
+    }
+
+    function createBarrel() {
+        const barrel = {
+            x: donkeyKong.x + 30,
+            y: donkeyKong.y + 30,
+            vx: BARREL_SPEED,
+            vy: 0,
+            width: 30,
+            height: 30,
+            onGround: false,
+            element: document.createElement('div')
+        };
+        
+        barrel.element.className = 'barrel';
+        gameBoard.appendChild(barrel.element);
+        barrels.push(barrel);
+        
+        return barrel;
+    }
+
+    // Create level elements (platforms and ladders)
+    function createLevel(levelData) {
+        // Create platforms
+        levelData.platforms.forEach(platform => {
+            const platformElement = document.createElement('div');
+            platformElement.className = 'platform';
+            platformElement.style.left = `${platform.x}px`;
+            platformElement.style.top = `${platform.y}px`;
+            platformElement.style.width = `${platform.width}px`;
+            gameBoard.appendChild(platformElement);
+        });
+        
+        // Create ladders
+        levelData.ladders.forEach(ladder => {
+            const ladderElement = document.createElement('div');
+            ladderElement.className = 'ladder';
+            ladderElement.style.left = `${ladder.x}px`;
+            ladderElement.style.top = `${ladder.y - ladder.height}px`;
+            ladderElement.style.height = `${ladder.height}px`;
+            
+            // Add ladder rungs
+            const rungCount = Math.floor(ladder.height / 15);
+            for (let i = 0; i < rungCount; i++) {
+                const rung = document.createElement('div');
+                rung.className = 'rung';
+                rung.style.top = `${i * 15 + 5}px`;
+                ladderElement.appendChild(rung);
+            }
+            
+            gameBoard.appendChild(ladderElement);
+        });
+    }
+
+    // Check collisions
+    function checkPlatformCollision(object) {
+        for (const platform of levels[level - 1].platforms) {
+            if (object.y + object.height >= platform.y && 
+                object.y + object.height <= platform.y + 10 &&
+                object.x + object.width > platform.x && 
+                object.x < platform.x + platform.width) {
+                return {
+                    collision: true,
+                    platform: platform
+                };
+            }
+        }
+        return { collision: false };
+    }
+
+    function checkLadderCollision(object) {
+        for (const ladder of levels[level - 1].ladders) {
+            if (object.x + object.width / 2 > ladder.x && 
+                object.x + object.width / 2 < ladder.x + 30 &&
+                object.y + object.height >= ladder.y - ladder.height && 
+                object.y <= ladder.y) {
+                return {
+                    collision: true,
+                    ladder: ladder
+                };
+            }
+        }
+        return { collision: false };
+    }
+
+    function checkBarrelCollision() {
+        for (const barrel of barrels) {
+            if (mario.x < barrel.x + barrel.width &&
+                mario.x + mario.width > barrel.x &&
+                mario.y < barrel.y + barrel.height &&
+                mario.y + mario.height > barrel.y) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    function checkPrincessCollision() {
+        return (mario.x < princess.x + 30 &&
+                mario.x + mario.width > princess.x &&
+                mario.y < princess.y + 45 &&
+                mario.y + mario.height > princess.y);
+    }
+
+    // Update game state
+    function updateMario() {
+        // Reset climbing state
+        if (!mario.onLadder) {
+            mario.climbing = false;
+        }
+        
+        // Apply gravity if not climbing
+        if (!mario.climbing) {
+            mario.vy += GRAVITY;
+        }
+        
+        // Update position
+        mario.x += mario.vx;
+        mario.y += mario.vy;
+        
+        // Check platform collision
+        const platformCollision = checkPlatformCollision(mario);
+        if (platformCollision.collision) {
+            mario.y = platformCollision.platform.y - mario.height;
+            mario.vy = 0;
+            mario.jumping = false;
+        }
+        
+        // Check ladder collision
+        const ladderCollision = checkLadderCollision(mario);
+        mario.onLadder = ladderCollision.collision;
+        
+        // Check boundaries
+        if (mario.x < 0) mario.x = 0;
+        if (mario.x + mario.width > GAME_WIDTH) mario.x = GAME_WIDTH - mario.width;
+        
+        // Update element position
+        mario.element.style.left = `${mario.x}px`;
+        mario.element.style.top = `${mario.y}px`;
+        
+        // Update facing direction
+        if (mario.vx > 0) {
+            mario.facingRight = true;
+            mario.element.style.transform = 'scaleX(1)';
+        } else if (mario.vx < 0) {
+            mario.facingRight = false;
+            mario.element.style.transform = 'scaleX(-1)';
+        }
+    }
+
+    function updateBarrels() {
+        const now = Date.now();
+        
+        // Create new barrels periodically
+        if (now - lastBarrelTime > barrelInterval && gameRunning) {
+            createBarrel();
+            lastBarrelTime = now;
+        }
+        
+        for (let i = barrels.length - 1; i >= 0; i--) {
+            const barrel = barrels[i];
+            
+            // Apply gravity
+            barrel.vy += GRAVITY;
+            
+            // Move barrel
+            barrel.x += barrel.vx;
+            barrel.y += barrel.vy;
+            
+            // Check platform collision
+            const platformCollision = checkPlatformCollision(barrel);
+            if (platformCollision.collision) {
+                barrel.y = platformCollision.platform.y - barrel.height;
+                barrel.vy = 0;
+                barrel.onGround = true;
+            } else {
+                barrel.onGround = false;
+            }
+            
+            // Barrel reaches edge of platform - fall down
+            if (barrel.onGround) {
+                // Change direction at platform edges
+                const currentPlatform = platformCollision.platform;
+                if (barrel.x <= currentPlatform.x || barrel.x + barrel.width >= currentPlatform.x + currentPlatform.width) {
+                    barrel.vx = -barrel.vx;
+                }
+                
+                // Random chance to change direction
+                if (Math.random() < 0.01) {
+                    barrel.vx = -barrel.vx;
+                }
+                
+                // Random chance to go down a ladder
+                if (Math.random() < 0.05) {
+                    const ladderCollision = checkLadderCollision(barrel);
+                    if (ladderCollision.collision) {
+                        barrel.vx = 0;
+                        barrel.vy = BARREL_SPEED;
+                    }
+                }
+            } else {
+                // If the barrel has fallen off the screen, remove it
+                if (barrel.y > GAME_HEIGHT) {
+                    barrel.element.remove();
+                    barrels.splice(i, 1);
+                    score += 10;
+                    updateScore();
+                    continue;
+                }
+            }
+            
+            // Update barrel position
+            barrel.element.style.left = `${barrel.x}px`;
+            barrel.element.style.top = `${barrel.y}px`;
+            barrel.element.style.transform = `rotate(${barrel.x}deg)`;
+        }
+    }
+
+    function update() {
+        if (!gameRunning) return;
+        
+        updateMario();
+        updateBarrels();
+        
+        // Check if Mario hits a barrel
+        if (checkBarrelCollision()) {
+            loseLife();
+        }
+        
+        // Check if Mario reaches the princess
+        if (checkPrincessCollision()) {
+            levelComplete();
+        }
+        
+        // Continue animation
+        animationId = requestAnimationFrame(update);
+    }
+
+    function loseLife() {
+        lives--;
+        updateLives();
+        
+        if (lives <= 0) {
+            gameOver();
+        } else {
+            resetMario();
+        }
+    }
+
+    function resetMario() {
+        mario.x = 50;
+        mario.y = GAME_HEIGHT - MARIO_HEIGHT - 20;
+        mario.vx = 0;
+        mario.vy = 0;
+        mario.jumping = false;
+        mario.climbing = false;
+    }
+
+    function gameOver() {
+        gameRunning = false;
+        gameOverScreen.classList.remove('hidden');
+    }
+
+    function levelComplete() {
+        gameRunning = false;
+        winScreen.classList.remove('hidden');
+        
+        // Add bonus points
+        score += 1000 + lives * 500;
+        updateScore();
+    }
+
+    function updateScore() {
+        scoreElement.textContent = score;
+    }
+
+    function updateLives() {
+        livesElement.textContent = lives;
+    }
+
+    function updateLevel() {
+        levelElement.textContent = level;
+    }
+
+    // Input handling
+    const keys = {};
+
+    document.addEventListener('keydown', (e) => {
+        keys[e.key] = true;
+        
+        if (e.key === 'ArrowLeft' && gameRunning) {
+            mario.vx = -MARIO_SPEED;
+        } else if (e.key === 'ArrowRight' && gameRunning) {
+            mario.vx = MARIO_SPEED;
+        } else if (e.key === 'ArrowUp' && gameRunning) {
+            if (mario.onLadder) {
+                mario.climbing = true;
+                mario.vy = -CLIMB_SPEED;
+            }
+        } else if (e.key === 'ArrowDown' && gameRunning) {
+            if (mario.onLadder) {
+                mario.climbing = true;
+                mario.vy = CLIMB_SPEED;
+            }
+        } else if (e.key === ' ' && !mario.jumping && !mario.climbing && gameRunning) {
+            mario.vy = -JUMP_FORCE;
+            mario.jumping = true;
+        }
+        
+        // Prevent scrolling with arrow keys
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) {
+            e.preventDefault();
+        }
+    });
+
+    document.addEventListener('keyup', (e) => {
+        keys[e.key] = false;
+        
+        if ((e.key === 'ArrowLeft' && mario.vx < 0) || 
+            (e.key === 'ArrowRight' && mario.vx > 0)) {
+            mario.vx = 0;
+        }
+        
+        if ((e.key === 'ArrowUp' && mario.vy < 0 && mario.climbing) || 
+            (e.key === 'ArrowDown' && mario.vy > 0 && mario.climbing)) {
+            mario.vy = 0;
+        }
+    });
+
+    // Game initialization and restart
+    function initGame() {
+        // Clear game board
+        gameBoard.innerHTML = '';
+        
+        // Reset game state
+        score = 0;
+        lives = 3;
+        gameRunning = true;
+        barrels = [];
+        lastBarrelTime = 0;
+        
+        // Create level elements
+        createLevel(levels[level - 1]);
+        
+        // Create game characters
+        mario.element = createMarioElement();
+        donkeyKong.x = levels[level - 1].donkeyKong.x;
+        donkeyKong.y = levels[level - 1].donkeyKong.y;
+        donkeyKong.element = createDonkeyKongElement();
+        princess.x = levels[level - 1].princess.x;
+        princess.y = levels[level - 1].princess.y;
+        princess.element = createPrincessElement();
+        
+        // Update positions
+        resetMario();
+        donkeyKong.element.style.left = `${donkeyKong.x}px`;
+        donkeyKong.element.style.top = `${donkeyKong.y}px`;
+        princess.element.style.left = `${princess.x}px`;
+        princess.element.style.top = `${princess.y}px`;
+        
+        // Update HUD
+        updateScore();
+        updateLives();
+        updateLevel();
+        
+        // Hide screens
+        gameOverScreen.classList.add('hidden');
+        winScreen.classList.add('hidden');
+        
+        // Start game loop
+        if (animationId) {
+            cancelAnimationFrame(animationId);
+        }
+        animationId = requestAnimationFrame(update);
+    }
+
+    // Event listeners for buttons
+    restartButton.addEventListener('click', () => {
+        level = 1;
+        initGame();
+    });
+
+    nextLevelButton.addEventListener('click', () => {
+        level++;
+        if (level > levels.length) {
+            level = 1; // Loop back to first level if we've completed all
+        }
+        initGame();
+    });
+
+    // Start the game
+    initGame();
+});
+
