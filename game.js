@@ -163,6 +163,7 @@ document.addEventListener('DOMContentLoaded', () => {
             width: 30,
             height: 30,
             onGround: false,
+            onLadder: false,
             element: document.createElement('div')
         };
         
@@ -314,8 +315,10 @@ document.addEventListener('DOMContentLoaded', () => {
         for (let i = barrels.length - 1; i >= 0; i--) {
             const barrel = barrels[i];
             
-            // Apply gravity
-            barrel.vy += GRAVITY;
+            // Apply gravity if not on ladder
+            if (!barrel.onLadder) {
+                barrel.vy += GRAVITY;
+            }
             
             // Move barrel
             barrel.x += barrel.vx;
@@ -327,32 +330,50 @@ document.addEventListener('DOMContentLoaded', () => {
                 barrel.y = platformCollision.platform.y - barrel.height;
                 barrel.vy = 0;
                 barrel.onGround = true;
-            } else {
-                barrel.onGround = false;
-            }
-            
-            // Barrel reaches edge of platform - fall down
-            if (barrel.onGround) {
-                // Change direction at platform edges
-                const currentPlatform = platformCollision.platform;
-                if (barrel.x <= currentPlatform.x || barrel.x + barrel.width >= currentPlatform.x + currentPlatform.width) {
-                    barrel.vx = -barrel.vx;
+                
+                // If barrel was on a ladder, start moving horizontally again
+                if (barrel.onLadder) {
+                    barrel.onLadder = false;
+                    barrel.vx = Math.random() < 0.5 ? BARREL_SPEED : -BARREL_SPEED;
+                }
+                
+                // Check if barrel is at the edge of a platform to fall off
+                const platformEdgeThreshold = 5;
+                if (barrel.x <= platformCollision.platform.x + platformEdgeThreshold || 
+                    barrel.x + barrel.width >= platformCollision.platform.x + platformCollision.platform.width - platformEdgeThreshold) {
+                    // Allow barrel to fall off the edge
+                    barrel.x += barrel.vx;
+                    barrel.onGround = false;
+                    continue;
                 }
                 
                 // Random chance to change direction
-                if (Math.random() < 0.01) {
+                if (Math.random() < 0.02) {
                     barrel.vx = -barrel.vx;
                 }
                 
-                // Random chance to go down a ladder
-                if (Math.random() < 0.05) {
+                // Increased chance to go down a ladder
+                if (Math.random() < 0.1) {
                     const ladderCollision = checkLadderCollision(barrel);
                     if (ladderCollision.collision) {
+                        barrel.onLadder = true;
                         barrel.vx = 0;
                         barrel.vy = BARREL_SPEED;
                     }
                 }
             } else {
+                barrel.onGround = false;
+                
+                // Check if barrel is on a ladder
+                if (barrel.onLadder) {
+                    const ladderCollision = checkLadderCollision(barrel);
+                    if (!ladderCollision.collision) {
+                        // Barrel has reached the bottom of the ladder
+                        barrel.onLadder = false;
+                        barrel.vx = Math.random() < 0.5 ? BARREL_SPEED : -BARREL_SPEED;
+                    }
+                }
+                
                 // If the barrel has fallen off the screen, remove it
                 if (barrel.y > GAME_HEIGHT) {
                     barrel.element.remove();
@@ -363,10 +384,22 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }
             
+            // Ensure barrels don't go out of bounds horizontally
+            if (barrel.x < 0) {
+                barrel.x = 0;
+                barrel.vx = BARREL_SPEED;
+            } else if (barrel.x + barrel.width > GAME_WIDTH) {
+                barrel.x = GAME_WIDTH - barrel.width;
+                barrel.vx = -BARREL_SPEED;
+            }
+            
             // Update barrel position
             barrel.element.style.left = `${barrel.x}px`;
             barrel.element.style.top = `${barrel.y}px`;
-            barrel.element.style.transform = `rotate(${barrel.x}deg)`;
+            
+            // Rotate barrel based on movement
+            const rotationSpeed = 5;
+            barrel.element.style.transform = `rotate(${barrel.x * rotationSpeed % 360}deg)`;
         }
     }
 
@@ -545,4 +578,3 @@ document.addEventListener('DOMContentLoaded', () => {
     // Start the game
     initGame();
 });
-
